@@ -211,9 +211,6 @@ func TestVerifyPaymentLinkSignature_InvalidSignature(t *testing.T) {
 	assert.Equal(t, false, result, "Invalid payment link signature should be rejected")
 }
 
-
-// --- Additional edge-case coverage for the fail-closed / field-binding fix ---
-
 // Backward-compat: a legitimate payment-link callback with an empty
 // payment_link_reference_id must still validate. The field is present but
 // empty (not missing), so binding keeps it and the signed payload is correct.

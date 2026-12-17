@@ -146,10 +146,6 @@ func VerifyPaymentLinkSignature(queryParams map[string]interface{}, webhookSigna
 	return isValid
 }
 
-// bindSignatureField extracts a required field from the query params and binds
-// it to a string. It returns ok=false when the field is missing, nil, or not a
-// string, so callers fail closed instead of signing an ambiguous payload (for
-// example a missing field rendered as the literal "<nil>").
 func bindSignatureField(queryParams map[string]interface{}, key string) (string, bool) {
 	val, ok := queryParams[key]
 	if !ok || val == nil {
@@ -163,10 +159,6 @@ func bindSignatureField(queryParams map[string]interface{}, key string) (string,
 }
 
 func VerifySignature(body []byte, signature string, key string) bool {
-	// Fail closed: an empty secret must never validate any signature.
-	// HMAC accepts an empty key and produces a deterministic, publicly
-	// computable digest, so without this guard an attacker who knows the
-	// body could forge a signature whenever the secret is misconfigured.
 	if key == "" {
 		return false
 	}
