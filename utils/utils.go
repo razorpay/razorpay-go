@@ -146,12 +146,22 @@ func VerifyPaymentLinkSignature(queryParams map[string]interface{}, webhookSigna
 	return isValid
 }
 
+// bindSignatureField extracts a required field from the query params and binds
+// it to its string value. It accepts only values whose underlying kind is
+// string (a plain string, a defined string type, or json.Number), so callers
+// fail closed on anything else — a missing key, an untyped nil, a typed nil
+// pointer, or a non-string type such as an int, bool or struct — rather than
+// signing an ambiguous payload (for example the literal "<nil>").
 func bindSignatureField(queryParams map[string]interface{}, key string) (string, bool) {
 	val, ok := queryParams[key]
 	if !ok || val == nil {
 		return "", false
 	}
-	return fmt.Sprint(val), true
+	rv := reflect.ValueOf(val)
+	if rv.Kind() != reflect.String {
+		return "", false
+	}
+	return rv.String(), true
 }
 
 func VerifySignature(body []byte, signature string, key string) bool {

@@ -144,8 +144,8 @@ func TestVerifyPaymentSignature_MissingField(t *testing.T) {
 }
 
 // Backward compatibility: a json.Number field (a defined string type) must
-// still verify against a genuine signature, matching the previous fmt.Sprint
-// rendering. The binding only rejects missing/nil, not non-builtin-string.
+// still verify against a genuine signature. The binding accepts any value whose
+// underlying kind is string, so json.Number is bound to its string form.
 func TestVerifyPaymentSignature_JSONNumberField(t *testing.T) {
 	params := map[string]interface{}{
 		"razorpay_order_id":   "order_JUELuT6cFaHkvd",
@@ -170,6 +170,35 @@ func TestVerifyPaymentSignature_DefinedStringType(t *testing.T) {
 
 	result := utils.VerifyPaymentSignature(params, validSig, "secret")
 	assert.Equal(t, true, result, "defined string type must verify (backward compat)")
+}
+
+// A typed nil pointer passes the `val == nil` guard but must still fail closed:
+// it must not be stringified into the ambiguous "<nil>" payload.
+func TestVerifyPaymentSignature_TypedNilPointer(t *testing.T) {
+	var p *string // typed nil, non-nil interface
+	params := map[string]interface{}{
+		"razorpay_order_id":   "order_x",
+		"razorpay_payment_id": p,
+	}
+	// Valid HMAC over the "<nil>" payload a naive fmt.Sprint would have signed.
+	forged := forgeSignature("order_x|<nil>", "secret")
+
+	result := utils.VerifyPaymentSignature(params, forged, "secret")
+	assert.Equal(t, false, result, "Typed nil pointer must fail closed")
+}
+
+// A non-string-kind field (int, bool, struct, ...) must fail closed rather than
+// being stringified and signed.
+func TestVerifyPaymentSignature_NonStringKindRejected(t *testing.T) {
+	params := map[string]interface{}{
+		"razorpay_order_id":   "order_x",
+		"razorpay_payment_id": 12345, // int, not a string kind
+	}
+	// Valid HMAC over the payload a naive fmt.Sprint would have signed.
+	forged := forgeSignature("order_x|12345", "secret")
+
+	result := utils.VerifyPaymentSignature(params, forged, "secret")
+	assert.Equal(t, false, result, "Non-string-kind field must fail closed")
 }
 
 func TestVerifyPaymentLinkSignature_MissingField(t *testing.T) {
