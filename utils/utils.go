@@ -146,12 +146,6 @@ func VerifyPaymentLinkSignature(queryParams map[string]interface{}, webhookSigna
 	return isValid
 }
 
-// bindSignatureField extracts a required field from the query params and binds
-// it to its string form. It returns ok=false only when the field is missing or
-// nil, so callers fail closed instead of signing an ambiguous payload (for
-// example a missing field rendered as the literal "<nil>"). Present values are
-// rendered with fmt.Sprint, matching the previous behaviour, so defined string
-// types (e.g. json.Number or a caller's `type PaymentID string`) still verify.
 func bindSignatureField(queryParams map[string]interface{}, key string) (string, bool) {
 	val, ok := queryParams[key]
 	if !ok || val == nil {
