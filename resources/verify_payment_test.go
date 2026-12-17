@@ -4,6 +4,7 @@ import (
 	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"testing"
 
 	utils "github.com/razorpay/razorpay-go/utils"
@@ -142,14 +143,33 @@ func TestVerifyPaymentSignature_MissingField(t *testing.T) {
 	assert.Equal(t, false, result, "Missing required field must fail closed")
 }
 
-func TestVerifyPaymentSignature_NonStringField(t *testing.T) {
+// Backward compatibility: a json.Number field (a defined string type) must
+// still verify against a genuine signature, matching the previous fmt.Sprint
+// rendering. The binding only rejects missing/nil, not non-builtin-string.
+func TestVerifyPaymentSignature_JSONNumberField(t *testing.T) {
 	params := map[string]interface{}{
 		"razorpay_order_id":   "order_JUELuT6cFaHkvd",
-		"razorpay_payment_id": 12345, // not a string
+		"razorpay_payment_id": json.Number("12345"),
 	}
+	payload := "order_JUELuT6cFaHkvd|12345"
+	validSig := forgeSignature(payload, "secret")
 
-	result := utils.VerifyPaymentSignature(params, "irrelevant", "secret")
-	assert.Equal(t, false, result, "Non-string required field must fail closed")
+	result := utils.VerifyPaymentSignature(params, validSig, "secret")
+	assert.Equal(t, true, result, "json.Number field must verify (backward compat)")
+}
+
+// Backward compatibility: a caller's defined string type must still verify.
+func TestVerifyPaymentSignature_DefinedStringType(t *testing.T) {
+	type PaymentID string
+	params := map[string]interface{}{
+		"razorpay_order_id":   "order_JUELuT6cFaHkvd",
+		"razorpay_payment_id": PaymentID("pay_JUEM4c0pSLpFEW"),
+	}
+	payload := "order_JUELuT6cFaHkvd|pay_JUEM4c0pSLpFEW"
+	validSig := forgeSignature(payload, "secret")
+
+	result := utils.VerifyPaymentSignature(params, validSig, "secret")
+	assert.Equal(t, true, result, "defined string type must verify (backward compat)")
 }
 
 func TestVerifyPaymentLinkSignature_MissingField(t *testing.T) {
@@ -160,7 +180,11 @@ func TestVerifyPaymentLinkSignature_MissingField(t *testing.T) {
 		// payment_link_reference_id intentionally omitted
 	}
 
-	result := utils.VerifyPaymentLinkSignature(params, "irrelevant", "secret")
+	// Valid HMAC over the payload the old fmt.Sprint code would have signed
+	// ("<nil>" for the missing field); only the binding guard rejects it.
+	forged := forgeSignature("plink_123|<nil>|paid|pay_123", "secret")
+
+	result := utils.VerifyPaymentLinkSignature(params, forged, "secret")
 	assert.Equal(t, false, result, "Missing required field must fail closed")
 }
 
@@ -241,7 +265,9 @@ func TestVerifyPaymentSignature_NilField(t *testing.T) {
 		"razorpay_order_id":   "order_x",
 		"razorpay_payment_id": nil,
 	}
-	result := utils.VerifyPaymentSignature(params, "irrelevant", "secret")
+	// Valid HMAC over the old "<nil>" payload; only the nil guard rejects it.
+	forged := forgeSignature("order_x|<nil>", "secret")
+	result := utils.VerifyPaymentSignature(params, forged, "secret")
 	assert.Equal(t, false, result, "Nil required field must fail closed")
 }
 
@@ -251,7 +277,9 @@ func TestVerifySubscriptionSignature_MissingField(t *testing.T) {
 		"razorpay_payment_id": "pay_test456",
 		// razorpay_subscription_id omitted
 	}
-	result := utils.VerifySubscriptionSignature(params, "irrelevant", "secret")
+	// Valid HMAC over the old "<nil>" payload; only the binding guard rejects it.
+	forged := forgeSignature("pay_test456|<nil>", "secret")
+	result := utils.VerifySubscriptionSignature(params, forged, "secret")
 	assert.Equal(t, false, result, "Missing subscription field must fail closed")
 }
 
