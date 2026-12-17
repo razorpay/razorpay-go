@@ -1,11 +1,22 @@
 package resources_test
 
 import (
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/hex"
 	"testing"
 
 	utils "github.com/razorpay/razorpay-go/utils"
 	"github.com/stretchr/testify/assert"
 )
+
+// forgeSignature computes the hex-encoded HMAC-SHA256 of body using key. It
+// mimics an attacker who knows the body and the (mis)configured secret.
+func forgeSignature(body, key string) string {
+	h := hmac.New(sha256.New, []byte(key))
+	h.Write([]byte(body))
+	return hex.EncodeToString(h.Sum(nil))
+}
 
 
 func TestVerifyWebhookSignature(t *testing.T) {
@@ -92,6 +103,65 @@ func TestVerifyWebhookSignature_EmptySecret(t *testing.T) {
 
 	result := utils.VerifyWebhookSignature(webhookBody, signature, emptySecret)
 	assert.Equal(t, false, result, "Empty secret should not validate random signature")
+}
+
+// TestVerifyWebhookSignature_EmptySecretForgery reproduces the fail-open bug:
+// with an empty secret, an attacker can compute a valid empty-key HMAC over the
+// body and forge a passing signature. Verification must fail closed instead.
+func TestVerifyWebhookSignature_EmptySecretForgery(t *testing.T) {
+	webhookBody := `{"entity":"event","event":"payment.authorized"}`
+	emptySecret := ""
+	forged := forgeSignature(webhookBody, emptySecret)
+
+	result := utils.VerifyWebhookSignature(webhookBody, forged, emptySecret)
+	assert.Equal(t, false, result, "Empty secret must reject even a correctly computed empty-key HMAC")
+}
+
+func TestVerifyPaymentSignature_EmptySecretForgery(t *testing.T) {
+	params := map[string]interface{}{
+		"razorpay_order_id":   "order_JUELuT6cFaHkvd",
+		"razorpay_payment_id": "pay_JUEM4c0pSLpFEW",
+	}
+	payload := "order_JUELuT6cFaHkvd|pay_JUEM4c0pSLpFEW"
+	forged := forgeSignature(payload, "")
+
+	result := utils.VerifyPaymentSignature(params, forged, "")
+	assert.Equal(t, false, result, "Empty secret must reject a forged payment signature")
+}
+
+func TestVerifyPaymentSignature_MissingField(t *testing.T) {
+	params := map[string]interface{}{
+		"razorpay_order_id": "order_JUELuT6cFaHkvd",
+		// razorpay_payment_id intentionally omitted
+	}
+	// An attacker can observe the "<nil>" payload the old code would sign and
+	// forge a matching signature; binding required fields must reject it.
+	forged := forgeSignature("order_JUELuT6cFaHkvd|<nil>", "secret")
+
+	result := utils.VerifyPaymentSignature(params, forged, "secret")
+	assert.Equal(t, false, result, "Missing required field must fail closed")
+}
+
+func TestVerifyPaymentSignature_NonStringField(t *testing.T) {
+	params := map[string]interface{}{
+		"razorpay_order_id":   "order_JUELuT6cFaHkvd",
+		"razorpay_payment_id": 12345, // not a string
+	}
+
+	result := utils.VerifyPaymentSignature(params, "irrelevant", "secret")
+	assert.Equal(t, false, result, "Non-string required field must fail closed")
+}
+
+func TestVerifyPaymentLinkSignature_MissingField(t *testing.T) {
+	params := map[string]interface{}{
+		"payment_link_id":     "plink_123",
+		"payment_link_status": "paid",
+		"razorpay_payment_id": "pay_123",
+		// payment_link_reference_id intentionally omitted
+	}
+
+	result := utils.VerifyPaymentLinkSignature(params, "irrelevant", "secret")
+	assert.Equal(t, false, result, "Missing required field must fail closed")
 }
 
 func TestVerifyWebhookSignature_EmptyBody(t *testing.T) {
