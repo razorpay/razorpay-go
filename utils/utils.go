@@ -101,7 +101,13 @@ func VerifyWebhookSignature(requestBody string, webhookSignature string, webhook
 
 func VerifySubscriptionSignature(queryParams map[string]interface{}, webhookSignature string, webhookSecret string) bool {
 
-	payload := fmt.Sprint(queryParams["razorpay_payment_id"], "|", queryParams["razorpay_subscription_id"])
+	paymentID, ok1 := bindSignatureField(queryParams, "razorpay_payment_id")
+	subscriptionID, ok2 := bindSignatureField(queryParams, "razorpay_subscription_id")
+	if !ok1 || !ok2 {
+		return false
+	}
+
+	payload := paymentID + "|" + subscriptionID
 
 	isValid := VerifySignature([]byte(payload), webhookSignature, webhookSecret)
 
@@ -110,7 +116,13 @@ func VerifySubscriptionSignature(queryParams map[string]interface{}, webhookSign
 
 func VerifyPaymentSignature(queryParams map[string]interface{}, webhookSignature string, webhookSecret string) bool {
 
-	payload := fmt.Sprint(queryParams["razorpay_order_id"], "|", queryParams["razorpay_payment_id"])
+	orderID, ok1 := bindSignatureField(queryParams, "razorpay_order_id")
+	paymentID, ok2 := bindSignatureField(queryParams, "razorpay_payment_id")
+	if !ok1 || !ok2 {
+		return false
+	}
+
+	payload := orderID + "|" + paymentID
 
 	isValid := VerifySignature([]byte(payload), webhookSignature, webhookSecret)
 
@@ -119,15 +131,49 @@ func VerifyPaymentSignature(queryParams map[string]interface{}, webhookSignature
 
 func VerifyPaymentLinkSignature(queryParams map[string]interface{}, webhookSignature string, webhookSecret string) bool {
 
-	payload := fmt.Sprint(queryParams["payment_link_id"], "|", queryParams["payment_link_reference_id"], "|",
-		queryParams["payment_link_status"], "|", queryParams["razorpay_payment_id"])
+	paymentLinkID, ok1 := bindSignatureField(queryParams, "payment_link_id")
+	referenceID, ok2 := bindSignatureField(queryParams, "payment_link_reference_id")
+	status, ok3 := bindSignatureField(queryParams, "payment_link_status")
+	paymentID, ok4 := bindSignatureField(queryParams, "razorpay_payment_id")
+	if !ok1 || !ok2 || !ok3 || !ok4 {
+		return false
+	}
+
+	payload := paymentLinkID + "|" + referenceID + "|" + status + "|" + paymentID
 
 	isValid := VerifySignature([]byte(payload), webhookSignature, webhookSecret)
 
 	return isValid
 }
 
+// bindSignatureField extracts a required field from the query params and binds
+// it to its string value. It accepts only values whose underlying kind is
+// string (a plain string, a defined string type, or json.Number), so callers
+// fail closed on anything else — a missing key, an untyped nil, a typed nil
+// pointer, or a non-string type such as an int, bool or struct — rather than
+// signing an ambiguous payload (for example the literal "<nil>").
+func bindSignatureField(queryParams map[string]interface{}, key string) (string, bool) {
+	val, ok := queryParams[key]
+	if !ok || val == nil {
+		return "", false
+	}
+	rv := reflect.ValueOf(val)
+	if rv.Kind() != reflect.String {
+		return "", false
+	}
+	return rv.String(), true
+}
+
 func VerifySignature(body []byte, signature string, key string) bool {
+	if key == "" {
+		return false
+	}
+
+	// An empty signature can never be valid.
+	if signature == "" {
+		return false
+	}
+
 	h := hmac.New(sha256.New, []byte(key))
 	h.Write(body)
 	expectedSignature := h.Sum(nil)
