@@ -211,3 +211,60 @@ func TestVerifyPaymentLinkSignature_InvalidSignature(t *testing.T) {
 	assert.Equal(t, false, result, "Invalid payment link signature should be rejected")
 }
 
+
+// --- Additional edge-case coverage for the fail-closed / field-binding fix ---
+
+// Backward-compat: a legitimate payment-link callback with an empty
+// payment_link_reference_id must still validate. The field is present but
+// empty (not missing), so binding keeps it and the signed payload is correct.
+func TestVerifyPaymentLinkSignature_EmptyReferenceID(t *testing.T) {
+	params := map[string]interface{}{
+		"payment_link_id":           "plink_IH3cNucfVEgV68",
+		"payment_link_reference_id": "",
+		"payment_link_status":       "paid",
+		"razorpay_payment_id":       "pay_IH3d0ara9bSsjQ",
+	}
+	secret := "EnLs21M47BllR3X8PSFtjtbd"
+	payload := "plink_IH3cNucfVEgV68||paid|pay_IH3d0ara9bSsjQ"
+	validSig := forgeSignature(payload, secret) // genuine HMAC with the real secret
+
+	result := utils.VerifyPaymentLinkSignature(params, validSig, secret)
+	assert.Equal(t, true, result, "Empty reference_id is valid and must still verify")
+}
+
+// An empty signature must never validate, even with a correct secret.
+func TestVerifyWebhookSignature_EmptySignature(t *testing.T) {
+	result := utils.VerifyWebhookSignature(`{"a":1}`, "", "a_real_secret")
+	assert.Equal(t, false, result, "Empty signature must be rejected")
+}
+
+// A nil field value must fail closed (distinct from a missing key).
+func TestVerifyPaymentSignature_NilField(t *testing.T) {
+	params := map[string]interface{}{
+		"razorpay_order_id":   "order_x",
+		"razorpay_payment_id": nil,
+	}
+	result := utils.VerifyPaymentSignature(params, "irrelevant", "secret")
+	assert.Equal(t, false, result, "Nil required field must fail closed")
+}
+
+// Subscription helper: missing field must fail closed.
+func TestVerifySubscriptionSignature_MissingField(t *testing.T) {
+	params := map[string]interface{}{
+		"razorpay_payment_id": "pay_test456",
+		// razorpay_subscription_id omitted
+	}
+	result := utils.VerifySubscriptionSignature(params, "irrelevant", "secret")
+	assert.Equal(t, false, result, "Missing subscription field must fail closed")
+}
+
+// Subscription helper: empty secret forgery must fail closed.
+func TestVerifySubscriptionSignature_EmptySecretForgery(t *testing.T) {
+	params := map[string]interface{}{
+		"razorpay_payment_id":      "pay_test456",
+		"razorpay_subscription_id": "sub_test123",
+	}
+	forged := forgeSignature("pay_test456|sub_test123", "")
+	result := utils.VerifySubscriptionSignature(params, forged, "")
+	assert.Equal(t, false, result, "Empty secret must reject a forged subscription signature")
+}
