@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.4.2] - 2026-12-17
+
+### Security
+- Fixed signature verification failing open when the configured secret is empty. `VerifySignature` now fails closed and rejects verification when the secret or signature is empty, preventing forged webhooks and checkout callbacks
+- Hardened the payment, subscription, and payment link verify helpers to bind required fields explicitly; missing, nil, typed-nil, or non-string fields now fail closed instead of being signed into an ambiguous payload
+
 ## [1.4.1] - 2026-04-23
 
 ### Changed
