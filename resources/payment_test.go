@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/razorpay/razorpay-go/constants"
-	"github.com/razorpay/razorpay-go/utils"
+	"github.com/razorpay/razorpay-go/testutil"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -17,59 +17,59 @@ const RefundId = "fake_refund_id"
 
 func TestPaymentAll(t *testing.T) {
 	url := "/" + constants.VERSION_V1 + constants.PAYMENT_URL
-	teardown, fixture := utils.StartMockServer(url, "payment_collection")
+	teardown, fixture := testutil.StartMockServer(url, "payment_collection")
 	defer teardown()
-	body, err := utils.Client.Payment.All(nil, nil)
+	body, err := testutil.Client.Payment.All(nil, nil)
 	jsonByteArray, _ := json.Marshal(body)
 	assert.Equal(t, err, nil)
-	utils.TestResponse(jsonByteArray, []byte(fixture), t)
+	testutil.TestResponse(jsonByteArray, []byte(fixture), t)
 }
 
 func TestPaymentAllWithOptions(t *testing.T) {
 	url := "/" + constants.VERSION_V1 + constants.PAYMENT_URL
-	teardown, fixture := utils.StartMockServer(url, "payment_collection_with_one_payment")
+	teardown, fixture := testutil.StartMockServer(url, "payment_collection_with_one_payment")
 	defer teardown()
 	queryParams := map[string]interface{}{
 		"count": 1,
 	}
-	body, err := utils.Client.Payment.All(queryParams, nil)
+	body, err := testutil.Client.Payment.All(queryParams, nil)
 	jsonByteArray, _ := json.Marshal(body)
 	assert.Equal(t, err, nil)
-	utils.TestResponse(jsonByteArray, []byte(fixture), t)
+	testutil.TestResponse(jsonByteArray, []byte(fixture), t)
 }
 
 func TestPaymentFetch(t *testing.T) {
 	url := "/" + constants.VERSION_V1 + constants.PAYMENT_URL + "/" + TestPaymentID
-	teardown, fixture := utils.StartMockServer(url, "payment_collection_with_one_payment")
+	teardown, fixture := testutil.StartMockServer(url, "payment_collection_with_one_payment")
 	defer teardown()
-	body, err := utils.Client.Payment.Fetch(TestPaymentID, nil, nil)
+	body, err := testutil.Client.Payment.Fetch(TestPaymentID, nil, nil)
 	jsonByteArray, _ := json.Marshal(body)
 	assert.Equal(t, err, nil)
-	utils.TestResponse(jsonByteArray, []byte(fixture), t)
+	testutil.TestResponse(jsonByteArray, []byte(fixture), t)
 }
 
 func TestPaymentCapture(t *testing.T) {
 	url := "/" + constants.VERSION_V1 + constants.PAYMENT_URL + "/" + TestPaymentID + "/capture"
-	teardown, fixture := utils.StartMockServer(url, "fake_captured_payment")
+	teardown, fixture := testutil.StartMockServer(url, "fake_captured_payment")
 	defer teardown()
-	body, err := utils.Client.Payment.Capture(TestPaymentID, TestCaptureAmount, nil, nil)
+	body, err := testutil.Client.Payment.Capture(TestPaymentID, TestCaptureAmount, nil, nil)
 	jsonByteArray, _ := json.Marshal(body)
 	assert.Equal(t, err, nil)
-	utils.TestResponse(jsonByteArray, []byte(fixture), t)
+	testutil.TestResponse(jsonByteArray, []byte(fixture), t)
 }
 
 func TestPaymentRefundCreate(t *testing.T) {
 	url := "/" + constants.VERSION_V1 + constants.PAYMENT_URL + "/" + TestPaymentID + "/refund"
-	teardown, fixture := utils.StartMockServer(url, "fake_refund")
+	teardown, fixture := testutil.StartMockServer(url, "fake_refund")
 	defer teardown()
-	body, err := utils.Client.Payment.Refund(TestPaymentID, TestRefundAmount, nil, nil)
+	body, err := testutil.Client.Payment.Refund(TestPaymentID, TestRefundAmount, nil, nil)
 	jsonByteArray, _ := json.Marshal(body)
 	assert.Equal(t, err, nil)
-	utils.TestResponse(jsonByteArray, []byte(fixture), t)
+	testutil.TestResponse(jsonByteArray, []byte(fixture), t)
 }
 func TestPaymentTransfer(t *testing.T) {
 	url := "/" + constants.VERSION_V1 + constants.PAYMENT_URL + "/" + TestPaymentID + "/transfers"
-	teardown, fixture := utils.StartMockServer(url, "transfers_collection_with_payment_id")
+	teardown, fixture := testutil.StartMockServer(url, "transfers_collection_with_payment_id")
 	defer teardown()
 	params := map[string]interface{}{
 		"transfers": map[string]interface{}{
@@ -80,35 +80,35 @@ func TestPaymentTransfer(t *testing.T) {
 			},
 		},
 	}
-	body, err := utils.Client.Payment.Transfer(TestPaymentID, params, nil)
+	body, err := testutil.Client.Payment.Transfer(TestPaymentID, params, nil)
 	jsonByteArray, _ := json.Marshal(body)
 	assert.Equal(t, err, nil)
-	utils.TestResponse(jsonByteArray, []byte(fixture), t)
+	testutil.TestResponse(jsonByteArray, []byte(fixture), t)
 }
 
 func TestPaymentTransferFetch(t *testing.T) {
 	url := "/" + constants.VERSION_V1 + constants.PAYMENT_URL + "/" + TestPaymentID + "/transfers"
-	teardown, fixture := utils.StartMockServer(url, "transfers_collection_with_payment_id")
+	teardown, fixture := testutil.StartMockServer(url, "transfers_collection_with_payment_id")
 	defer teardown()
-	body, err := utils.Client.Payment.Transfers(TestPaymentID, nil, nil)
+	body, err := testutil.Client.Payment.Transfers(TestPaymentID, nil, nil)
 	jsonByteArray, _ := json.Marshal(body)
 	assert.Equal(t, err, nil)
-	utils.TestResponse(jsonByteArray, []byte(fixture), t)
+	testutil.TestResponse(jsonByteArray, []byte(fixture), t)
 }
 
 func TestPaymentBankTransferFetch(t *testing.T) {
 	url := "/" + constants.VERSION_V1 + constants.PAYMENT_URL + "/" + TestPaymentID + "/bank_transfer"
-	teardown, fixture := utils.StartMockServer(url, "fake_bank_transfer")
+	teardown, fixture := testutil.StartMockServer(url, "fake_bank_transfer")
 	defer teardown()
-	body, err := utils.Client.Payment.BankTransfer(TestPaymentID, nil, nil)
+	body, err := testutil.Client.Payment.BankTransfer(TestPaymentID, nil, nil)
 	jsonByteArray, _ := json.Marshal(body)
 	assert.Equal(t, err, nil)
-	utils.TestResponse(jsonByteArray, []byte(fixture), t)
+	testutil.TestResponse(jsonByteArray, []byte(fixture), t)
 }
 
 func TestPaymentCreateJsonPayment(t *testing.T) {
 	url := "/" + constants.VERSION_V1 + constants.PAYMENT_URL + "/create/json"
-	teardown, fixture := utils.StartMockServer(url, "fake_payment_json")
+	teardown, fixture := testutil.StartMockServer(url, "fake_payment_json")
 	defer teardown()
 	data := map[string]interface{}{
 		"amount":   100,
@@ -118,15 +118,15 @@ func TestPaymentCreateJsonPayment(t *testing.T) {
 		"contact":  9090909090,
 		"method":   "upi",
 	}
-	body, err := utils.Client.Payment.CreatePaymentJson(data, nil)
+	body, err := testutil.Client.Payment.CreatePaymentJson(data, nil)
 	jsonByteArray, _ := json.Marshal(body)
 	assert.Equal(t, err, nil)
-	utils.TestResponse(jsonByteArray, []byte(fixture), t)
+	testutil.TestResponse(jsonByteArray, []byte(fixture), t)
 }
 
 func TestPaymentCreateRecurringPayment(t *testing.T) {
 	url := "/" + constants.VERSION_V1 + constants.PAYMENT_URL + "/create/recurring"
-	teardown, fixture := utils.StartMockServer(url, "fake_recurring_payment")
+	teardown, fixture := testutil.StartMockServer(url, "fake_recurring_payment")
 	defer teardown()
 
 	data := map[string]interface{}{
@@ -145,15 +145,15 @@ func TestPaymentCreateRecurringPayment(t *testing.T) {
 		"description": "Creating recurring payment for Gaurav Kumar",
 	}
 
-	body, err := utils.Client.Payment.CreateRecurringPayment(data, nil)
+	body, err := testutil.Client.Payment.CreateRecurringPayment(data, nil)
 	jsonByteArray, _ := json.Marshal(body)
 	assert.Equal(t, err, nil)
-	utils.TestResponse(jsonByteArray, []byte(fixture), t)
+	testutil.TestResponse(jsonByteArray, []byte(fixture), t)
 }
 
 func TestPaymentEdit(t *testing.T) {
 	url := "/" + constants.VERSION_V1 + constants.PAYMENT_URL + "/" + TestPaymentID
-	teardown, fixture := utils.StartMockServer(url, "fake_payment_json")
+	teardown, fixture := testutil.StartMockServer(url, "fake_payment_json")
 	defer teardown()
 
 	data := map[string]interface{}{
@@ -163,94 +163,94 @@ func TestPaymentEdit(t *testing.T) {
 		},
 	}
 
-	body, err := utils.Client.Payment.Edit(TestPaymentID, data, nil)
+	body, err := testutil.Client.Payment.Edit(TestPaymentID, data, nil)
 	jsonByteArray, _ := json.Marshal(body)
 	assert.Equal(t, err, nil)
-	utils.TestResponse(jsonByteArray, []byte(fixture), t)
+	testutil.TestResponse(jsonByteArray, []byte(fixture), t)
 }
 
 func TestPaymentFetchCardDetails(t *testing.T) {
 	url := "/" + constants.VERSION_V1 + constants.PAYMENT_URL + "/" + TestPaymentID + "/card"
-	teardown, fixture := utils.StartMockServer(url, "fetch_card_details")
+	teardown, fixture := testutil.StartMockServer(url, "fetch_card_details")
 	defer teardown()
-	body, err := utils.Client.Payment.FetchCardDetails(TestPaymentID, nil, nil)
+	body, err := testutil.Client.Payment.FetchCardDetails(TestPaymentID, nil, nil)
 	jsonByteArray, _ := json.Marshal(body)
 	assert.Equal(t, err, nil)
-	utils.TestResponse(jsonByteArray, []byte(fixture), t)
+	testutil.TestResponse(jsonByteArray, []byte(fixture), t)
 }
 
 func TestPaymentFetchPaymentDowntime(t *testing.T) {
 	url := "/" + constants.VERSION_V1 + constants.PAYMENT_URL + "/downtimes"
-	teardown, fixture := utils.StartMockServer(url, "downtimes_collection")
+	teardown, fixture := testutil.StartMockServer(url, "downtimes_collection")
 	defer teardown()
-	body, err := utils.Client.Payment.FetchPaymentDowntime(nil, nil)
+	body, err := testutil.Client.Payment.FetchPaymentDowntime(nil, nil)
 	jsonByteArray, _ := json.Marshal(body)
 	assert.Equal(t, err, nil)
-	utils.TestResponse(jsonByteArray, []byte(fixture), t)
+	testutil.TestResponse(jsonByteArray, []byte(fixture), t)
 }
 
 func TestPaymentFetchPaymentDowntimeById(t *testing.T) {
 	url := "/" + constants.VERSION_V1 + constants.PAYMENT_URL + "/downtimes" + "/" + DowntimeId
-	teardown, fixture := utils.StartMockServer(url, "fake_downtime")
+	teardown, fixture := testutil.StartMockServer(url, "fake_downtime")
 	defer teardown()
-	body, err := utils.Client.Payment.FetchPaymentDowntimeById(DowntimeId, nil, nil)
+	body, err := testutil.Client.Payment.FetchPaymentDowntimeById(DowntimeId, nil, nil)
 	jsonByteArray, _ := json.Marshal(body)
 	assert.Equal(t, err, nil)
-	utils.TestResponse(jsonByteArray, []byte(fixture), t)
+	testutil.TestResponse(jsonByteArray, []byte(fixture), t)
 }
 
 func TestPaymentFetchMultipleRefund(t *testing.T) {
 	url := "/" + constants.VERSION_V1 + constants.PAYMENT_URL + "/" + TestPaymentID + "/refunds"
-	teardown, fixture := utils.StartMockServer(url, "refund_collection")
+	teardown, fixture := testutil.StartMockServer(url, "refund_collection")
 	defer teardown()
 	data := map[string]interface{}{
 		"count": 2,
 	}
-	body, err := utils.Client.Payment.FetchMultipleRefund(TestPaymentID, data, nil)
+	body, err := testutil.Client.Payment.FetchMultipleRefund(TestPaymentID, data, nil)
 	jsonByteArray, _ := json.Marshal(body)
 	assert.Equal(t, err, nil)
-	utils.TestResponse(jsonByteArray, []byte(fixture), t)
+	testutil.TestResponse(jsonByteArray, []byte(fixture), t)
 }
 
 func TestPaymentFetchRefund(t *testing.T) {
 	url := "/" + constants.VERSION_V1 + constants.PAYMENT_URL + "/" + TestPaymentID + "/refunds" + "/" + RefundId
-	teardown, fixture := utils.StartMockServer(url, "fake_refund")
+	teardown, fixture := testutil.StartMockServer(url, "fake_refund")
 	defer teardown()
-	body, err := utils.Client.Payment.FetchRefund(TestPaymentID, RefundId, nil, nil)
+	body, err := testutil.Client.Payment.FetchRefund(TestPaymentID, RefundId, nil, nil)
 	jsonByteArray, _ := json.Marshal(body)
 	assert.Equal(t, err, nil)
-	utils.TestResponse(jsonByteArray, []byte(fixture), t)
+	testutil.TestResponse(jsonByteArray, []byte(fixture), t)
 }
 
 func TestOtpGenerate(t *testing.T) {
 	url := "/" + constants.VERSION_V1 + constants.PAYMENT_URL + "/" + TestPaymentID + "/otp_generate"
-	teardown, fixture := utils.StartMockServer(url, "fake_otp_generate")
+	teardown, fixture := testutil.StartMockServer(url, "fake_otp_generate")
 	defer teardown()
-	body, err := utils.Client.Payment.OtpGenerate(TestPaymentID, nil, nil)
+	body, err := testutil.Client.Payment.OtpGenerate(TestPaymentID, nil, nil)
 	jsonByteArray, _ := json.Marshal(body)
 	assert.Equal(t, err, nil)
-	utils.TestResponse(jsonByteArray, []byte(fixture), t)
+	testutil.TestResponse(jsonByteArray, []byte(fixture), t)
 }
 
 func TestOtpSubmit(t *testing.T) {
 	url := "/" + constants.VERSION_V1 + constants.PAYMENT_URL + "/" + TestPaymentID + "/otp/submit"
-	teardown, fixture := utils.StartMockServer(url, "fake_otp_submit")
+	teardown, fixture := testutil.StartMockServer(url, "fake_otp_submit")
 	defer teardown()
 	data := map[string]interface{}{
 		"otp": "123456",
 	}
-	body, err := utils.Client.Payment.OtpSubmit(TestPaymentID, data, nil)
+	body, err := testutil.Client.Payment.OtpSubmit(TestPaymentID, data, nil)
 	jsonByteArray, _ := json.Marshal(body)
 	assert.Equal(t, err, nil)
-	utils.TestResponse(jsonByteArray, []byte(fixture), t)
+	testutil.TestResponse(jsonByteArray, []byte(fixture), t)
 }
 
 func TestOtpResend(t *testing.T) {
 	url := "/" + constants.VERSION_V1 + constants.PAYMENT_URL + "/" + TestPaymentID + "/otp/resend"
-	teardown, fixture := utils.StartMockServer(url, "fake_otp_resend")
+	teardown, fixture := testutil.StartMockServer(url, "fake_otp_resend")
 	defer teardown()
-	body, err := utils.Client.Payment.OtpResend(TestPaymentID, nil, nil)
+	body, err := testutil.Client.Payment.OtpResend(TestPaymentID, nil, nil)
 	jsonByteArray, _ := json.Marshal(body)
 	assert.Equal(t, err, nil)
-	utils.TestResponse(jsonByteArray, []byte(fixture), t)
+	testutil.TestResponse(jsonByteArray, []byte(fixture), t)
 }
