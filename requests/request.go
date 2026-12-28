@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"log"
 	"mime/multipart"
 	"net/http"
 	"net/url"
@@ -281,37 +280,40 @@ func (request *Request) Delete(path string, queryParams map[string]interface{}, 
 }
 
 func (request *Request) File(path string, params FileUploadParams, extraHeaders map[string]string) (map[string]interface{}, error) {
+	if params.File == nil {
+		return nil, fmt.Errorf("upload file is required")
+	}
 	body := &bytes.Buffer{}
 	writer := multipart.NewWriter(body)
 
 	// Add the file field to the multipart form data
 	filePart, err := writer.CreateFormFile("file", filepath.Base(params.File.Name()))
 	if err != nil {
-		log.Fatal(err)
+		return nil, err
 	}
 	// Copy the file contents to the form file part
 	_, err = io.Copy(filePart, params.File)
 	if err != nil {
-		log.Fatal(err)
+		return nil, err
 	}
 	// Add additional form fields
 	for fieldName, fieldValue := range params.Fields {
 		err = writer.WriteField(fieldName, fieldValue)
 		if err != nil {
-			log.Fatal(err)
+			return nil, err
 		}
 	}
 	// Close the writer to finalize the form data
 	err = writer.Close()
 	if err != nil {
-		log.Fatal(err)
+		return nil, err
 	}
 	// Create the HTTP request
 	url := fmt.Sprintf("%s%s", request.BaseURL, path)
 
 	req, err := http.NewRequest("POST", url, body)
 	if err != nil {
-		log.Fatal(err)
+		return nil, err
 	}
 	contentType := writer.FormDataContentType()
 
