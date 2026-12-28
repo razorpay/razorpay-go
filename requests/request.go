@@ -11,6 +11,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/razorpay/razorpay-go/constants"
@@ -23,7 +24,6 @@ type Auth struct {
 	Secret string
 	Token  string
 }
-
 
 type FileUploadParams struct {
 	File   *os.File
@@ -146,7 +146,7 @@ func (request *Request) GetUserAgent() string {
 // setAuthentication sets the appropriate authentication header based on AuthType
 func (request *Request) setAuthentication(req *http.Request) {
 	if request.AuthType == OAuth {
-		req.Header.Set(constants.AuthorizationHeader, constants.BearerPrefix + request.Auth.Token)
+		req.Header.Set(constants.AuthorizationHeader, constants.BearerPrefix+request.Auth.Token)
 	} else {
 		req.SetBasicAuth(request.Auth.Key, request.Auth.Secret)
 	}
@@ -188,16 +188,25 @@ func (request *Request) doRequestResponse(req *http.Request) (map[string]interfa
 
 	// Raise an error depending on the type of error in response
 	var jsonResponse errors.RZPErrorJSON
-	json.NewDecoder(response.Body).Decode(&jsonResponse)
+	_ = json.NewDecoder(response.Body).Decode(&jsonResponse)
 	errorData := jsonResponse.ErrorData
+
+	// An error response does not always carry a decodable body: a proxy or the
+	// gateway can answer with an empty body or an HTML page. Without a description
+	// the caller gets an error whose message is empty, which is why callers end up
+	// testing the message instead of the error. Fall back to the status code.
+	message := errorData.Description
+	if strings.TrimSpace(message) == "" {
+		message = fmt.Sprintf("request failed with status code %d", response.StatusCode)
+	}
 
 	switch errorData.InternalErrorCode {
 	case constants.SERVER_ERROR:
-		return nil, &errors.ServerError{Message: errorData.Description}
+		return nil, &errors.ServerError{Message: message}
 	case constants.GATEWAY_ERROR:
-		return nil, &errors.GatewayError{Message: errorData.Description}
+		return nil, &errors.GatewayError{Message: message}
 	default:
-		return nil, &errors.BadRequestError{Message: errorData.Description}
+		return nil, &errors.BadRequestError{Message: message}
 	}
 }
 
