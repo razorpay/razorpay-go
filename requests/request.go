@@ -219,7 +219,10 @@ func (request *Request) Get(path string, queryParams map[string]interface{}, ext
 // Post ...
 func (request *Request) Post(path string, payload map[string]interface{}, extraHeaders map[string]string) (map[string]interface{}, error) {
 
-	jsonStr, _ := json.Marshal(payload)
+	jsonStr, err := json.Marshal(payload)
+	if err != nil {
+		return nil, err
+	}
 
 	url := fmt.Sprintf("%s%s", request.BaseURL, path)
 
@@ -235,7 +238,10 @@ func (request *Request) Post(path string, payload map[string]interface{}, extraH
 // Patch ...
 func (request *Request) Patch(path string, payload map[string]interface{}, extraHeaders map[string]string) (map[string]interface{}, error) {
 
-	jsonStr, _ := json.Marshal(payload)
+	jsonStr, err := json.Marshal(payload)
+	if err != nil {
+		return nil, err
+	}
 
 	url := fmt.Sprintf("%s%s", request.BaseURL, path)
 
@@ -251,7 +257,10 @@ func (request *Request) Patch(path string, payload map[string]interface{}, extra
 // Put ...
 func (request *Request) Put(path string, payload map[string]interface{}, extraHeaders map[string]string) (map[string]interface{}, error) {
 
-	jsonStr, _ := json.Marshal(payload)
+	jsonStr, err := json.Marshal(payload)
+	if err != nil {
+		return nil, err
+	}
 
 	url := fmt.Sprintf("%s%s", request.BaseURL, path)
 
