@@ -186,6 +186,8 @@ func (request *Request) doRequestResponse(req *http.Request) (map[string]interfa
 		return processResponse(response)
 	}
 
+	defer response.Body.Close()
+
 	// Raise an error depending on the type of error in response
 	var jsonResponse errors.RZPErrorJSON
 	_ = json.NewDecoder(response.Body).Decode(&jsonResponse)
@@ -205,9 +207,20 @@ func (request *Request) doRequestResponse(req *http.Request) (map[string]interfa
 		return nil, &errors.ServerError{Message: message}
 	case constants.GATEWAY_ERROR:
 		return nil, &errors.GatewayError{Message: message}
-	default:
-		return nil, &errors.BadRequestError{Message: message}
 	}
+
+	// A response without a decodable body carries no internal error code, so fall
+	// back to the status code: a failing server must not be reported to the caller
+	// as a bad request.
+	switch response.StatusCode {
+	case http.StatusBadGateway, http.StatusServiceUnavailable, http.StatusGatewayTimeout:
+		return nil, &errors.GatewayError{Message: message}
+	}
+	if response.StatusCode >= constants.HTTP_STATUS_INTERNAL_SERVER_ERROR {
+		return nil, &errors.ServerError{Message: message}
+	}
+
+	return nil, &errors.BadRequestError{Message: message}
 }
 
 // Get ...
