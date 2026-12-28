@@ -155,15 +155,15 @@ func (request *Request) setAuthentication(req *http.Request) {
 func processResponse(response *http.Response) (map[string]interface{}, error) {
 	defer response.Body.Close()
 	body, err := io.ReadAll(response.Body)
+	if err != nil {
+		return nil, err
+	}
 
 	if len(body) == 0 || len(body) == 2 {
 		resp := make(map[string]interface{})
 		return resp, nil
 	}
 
-	if err != nil {
-		return nil, err
-	}
 	resp := make(map[string]interface{})
 	if err := json.Unmarshal(body, &resp); err != nil {
 		return nil, err
