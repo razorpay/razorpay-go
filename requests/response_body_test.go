@@ -5,6 +5,8 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+
+	"github.com/razorpay/razorpay-go/errors"
 )
 
 type trackingBody struct {
@@ -43,11 +45,17 @@ func newStubRequest(t *testing.T, statusCode int, payload string) (*Request, *tr
 }
 
 func TestErrorResponseBodyIsClosed(t *testing.T) {
+	// The fixture uses the field RZPErrorJSON decodes, so the error type is
+	// meaningful: a 500 must surface as a ServerError, not a BadRequestError.
 	request, body := newStubRequest(t, http.StatusInternalServerError,
-		`{"error":{"code":"SERVER_ERROR","description":"boom"}}`)
+		`{"error":{"internal_error_code":"SERVER_ERROR","description":"boom"}}`)
 
-	if _, err := request.Get("/payments", nil, nil); err == nil {
+	_, err := request.Get("/payments", nil, nil)
+	if err == nil {
 		t.Fatal("expected an error for a 500 response")
+	}
+	if _, ok := err.(*errors.ServerError); !ok {
+		t.Fatalf("expected *errors.ServerError, got %T", err)
 	}
 	if !body.closed {
 		t.Fatal("response body was not closed on the error path")
