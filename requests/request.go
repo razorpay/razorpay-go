@@ -186,6 +186,11 @@ func (request *Request) doRequestResponse(req *http.Request) (map[string]interfa
 		return processResponse(response)
 	}
 
+	// The error path reads the body too, so it has to be closed as well. Without
+	// this, every error response leaves its connection open and a failing API
+	// slowly leaks connections.
+	defer response.Body.Close()
+
 	// Raise an error depending on the type of error in response
 	var jsonResponse errors.RZPErrorJSON
 	json.NewDecoder(response.Body).Decode(&jsonResponse)
