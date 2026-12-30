@@ -1,7 +1,10 @@
 package requests
 
 import (
+	"errors"
+	"io"
 	"net/http"
+	"net/http/httptest"
 	"testing"
 )
 
@@ -350,5 +353,40 @@ func TestGetUserAgent_Empty(t *testing.T) {
 
 	if request.GetUserAgent() != "" {
 		t.Errorf("Expected empty user agent, got %s", request.GetUserAgent())
+	}
+}
+
+func TestGet_ShortResponseBody(t *testing.T) {
+	tests := []struct {
+		name          string
+		contentLength string
+		body          string
+		wantErr       error
+	}{
+		{name: "complete empty body", contentLength: "0", body: ""},
+		{name: "complete empty object", contentLength: "2", body: "{}"},
+		{name: "truncated before the first byte", contentLength: "20", body: "", wantErr: io.ErrUnexpectedEOF},
+		{name: "truncated after two bytes", contentLength: "20", body: "{}", wantErr: io.ErrUnexpectedEOF},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				w.Header().Set("Content-Length", tt.contentLength)
+				w.WriteHeader(http.StatusOK)
+				io.WriteString(w, tt.body)
+			}))
+			defer server.Close()
+
+			request := &Request{BaseURL: server.URL, HTTPClient: server.Client()}
+			resp, err := request.Get("/v1/payments", nil, nil)
+
+			if !errors.Is(err, tt.wantErr) {
+				t.Fatalf("Get() error = %v, want %v", err, tt.wantErr)
+			}
+			if tt.wantErr == nil && (resp == nil || len(resp) != 0) {
+				t.Errorf("Get() = %v, want an empty map", resp)
+			}
+		})
 	}
 }
