@@ -4,6 +4,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.5.0] - 2026-12-30
+
+### Security
+- Signature verification is stricter: values containing the `|` character are now rejected, closing a theoretical signature-forgery loophole. Avoid `|` in custom reference IDs such as `payment_link_reference_id`
+- The SDK no longer pulls Go's test framework into your production builds
+
+### Changed
+- **Breaking:** test helpers (`Client`, `StartMockServer`, `TestResponse`) moved from the `utils` package to the new `testutil` package. If your tests use them, update the import to `github.com/razorpay/razorpay-go/testutil`
+
 ## [1.4.2] - 2026-12-17
 
 ### Security
