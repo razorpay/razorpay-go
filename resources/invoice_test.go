@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/razorpay/razorpay-go/constants"
-	"github.com/razorpay/razorpay-go/utils"
+	"github.com/razorpay/razorpay-go/testutil"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -16,40 +16,40 @@ const medium = "email"
 
 func TestInvoiceAll(t *testing.T) {
 	url := "/" + constants.VERSION_V1 + constants.INVOICE_URL
-	teardown, fixture := utils.StartMockServer(url, "invoice_collection")
+	teardown, fixture := testutil.StartMockServer(url, "invoice_collection")
 	defer teardown()
-	body, err := utils.Client.Invoice.All(nil, nil)
+	body, err := testutil.Client.Invoice.All(nil, nil)
 	jsonByteArray, _ := json.Marshal(body)
 	assert.Equal(t, err, nil)
-	utils.TestResponse(jsonByteArray, []byte(fixture), t)
+	testutil.TestResponse(jsonByteArray, []byte(fixture), t)
 }
 
 func TestInvoiceAllWithOptions(t *testing.T) {
 	url := "/" + constants.VERSION_V1 + constants.INVOICE_URL
-	teardown, fixture := utils.StartMockServer(url, "invoice_collection_with_one_invoice")
+	teardown, fixture := testutil.StartMockServer(url, "invoice_collection_with_one_invoice")
 	defer teardown()
 	data := map[string]interface{}{
 		"count": 1,
 	}
-	body, err := utils.Client.Invoice.All(data, nil)
+	body, err := testutil.Client.Invoice.All(data, nil)
 	jsonByteArray, _ := json.Marshal(body)
 	assert.Equal(t, err, nil)
-	utils.TestResponse(jsonByteArray, []byte(fixture), t)
+	testutil.TestResponse(jsonByteArray, []byte(fixture), t)
 }
 
 func TestInvoiceFetch(t *testing.T) {
 	url := "/" + constants.VERSION_V1 + constants.INVOICE_URL + "/" + TestInvoiceID
-	teardown, fixture := utils.StartMockServer(url, "fake_invoice")
+	teardown, fixture := testutil.StartMockServer(url, "fake_invoice")
 	defer teardown()
-	body, err := utils.Client.Invoice.Fetch(TestInvoiceID, nil, nil)
+	body, err := testutil.Client.Invoice.Fetch(TestInvoiceID, nil, nil)
 	jsonByteArray, _ := json.Marshal(body)
 	assert.Equal(t, err, nil)
-	utils.TestResponse(jsonByteArray, []byte(fixture), t)
+	testutil.TestResponse(jsonByteArray, []byte(fixture), t)
 }
 
 func TestInvoiceCreate(t *testing.T) {
 	url := "/" + constants.VERSION_V1 + constants.INVOICE_URL
-	teardown, fixture := utils.StartMockServer(url, "fake_invoice")
+	teardown, fixture := testutil.StartMockServer(url, "fake_invoice")
 	defer teardown()
 	line_item := map[string]interface{}{
 		"name":   "name",
@@ -61,35 +61,35 @@ func TestInvoiceCreate(t *testing.T) {
 		"decsription": "test",
 		"line_items":  line_items,
 	}
-	body, err := utils.Client.Invoice.Create(data, nil)
+	body, err := testutil.Client.Invoice.Create(data, nil)
 	jsonByteArray, _ := json.Marshal(body)
 	assert.Equal(t, err, nil)
-	utils.TestResponse(jsonByteArray, []byte(fixture), t)
+	testutil.TestResponse(jsonByteArray, []byte(fixture), t)
 }
 
 func TestInvoiceCancel(t *testing.T) {
 	url := "/" + constants.VERSION_V1 + constants.INVOICE_URL + "/" + TestInvoiceID + "/cancel"
-	teardown, fixture := utils.StartMockServer(url, "fake_invoice")
+	teardown, fixture := testutil.StartMockServer(url, "fake_invoice")
 	defer teardown()
-	body, err := utils.Client.Invoice.Cancel(TestInvoiceID, nil, nil)
+	body, err := testutil.Client.Invoice.Cancel(TestInvoiceID, nil, nil)
 	jsonByteArray, _ := json.Marshal(body)
 	assert.Equal(t, err, nil)
-	utils.TestResponse(jsonByteArray, []byte(fixture), t)
+	testutil.TestResponse(jsonByteArray, []byte(fixture), t)
 }
 
 func TestInvoiceDelete(t *testing.T) {
 	url := "/" + constants.VERSION_V1 + constants.INVOICE_URL + "/" + TestInvoiceID
-	teardown, fixture := utils.StartMockServer(url, "fake_invoice")
+	teardown, fixture := testutil.StartMockServer(url, "fake_invoice")
 	defer teardown()
-	body, err := utils.Client.Invoice.Delete(TestInvoiceID, nil, nil)
+	body, err := testutil.Client.Invoice.Delete(TestInvoiceID, nil, nil)
 	jsonByteArray, _ := json.Marshal(body)
 	assert.Equal(t, err, nil)
-	utils.TestResponse(jsonByteArray, []byte(fixture), t)
+	testutil.TestResponse(jsonByteArray, []byte(fixture), t)
 }
 
 func TestInvoiceUpdate(t *testing.T) {
 	url := "/" + constants.VERSION_V1 + constants.INVOICE_URL + "/" + TestInvoiceID
-	teardown, fixture := utils.StartMockServer(url, "fake_invoice")
+	teardown, fixture := testutil.StartMockServer(url, "fake_invoice")
 	defer teardown()
 	data := map[string]interface{}{
 		"notes": map[string]interface{}{
@@ -97,36 +97,36 @@ func TestInvoiceUpdate(t *testing.T) {
 			"notes_key_2": "Tea, Earl Grey… decaf.",
 		},
 	}
-	body, err := utils.Client.Invoice.Update(TestInvoiceID, data, nil)
+	body, err := testutil.Client.Invoice.Update(TestInvoiceID, data, nil)
 	jsonByteArray, _ := json.Marshal(body)
 	assert.Equal(t, err, nil)
-	utils.TestResponse(jsonByteArray, []byte(fixture), t)
+	testutil.TestResponse(jsonByteArray, []byte(fixture), t)
 }
 
 func TestInvoiceIssue(t *testing.T) {
 	url := "/" + constants.VERSION_V1 + constants.INVOICE_URL + "/" + TestInvoiceID + "/issue"
-	teardown, fixture := utils.StartMockServer(url, "fake_invoice")
+	teardown, fixture := testutil.StartMockServer(url, "fake_invoice")
 	defer teardown()
-	body, err := utils.Client.Invoice.Issue(TestInvoiceID, nil, nil)
+	body, err := testutil.Client.Invoice.Issue(TestInvoiceID, nil, nil)
 	jsonByteArray, _ := json.Marshal(body)
 	assert.Equal(t, err, nil)
-	utils.TestResponse(jsonByteArray, []byte(fixture), t)
+	testutil.TestResponse(jsonByteArray, []byte(fixture), t)
 }
 
 func TestInvoiceNotify(t *testing.T) {
 	url := "/" + constants.VERSION_V1 + constants.INVOICE_URL + "/" + TestInvoiceID + "/notify_by/" + medium
-	teardown, fixture := utils.StartMockServer(url, "success")
+	teardown, fixture := testutil.StartMockServer(url, "success")
 	defer teardown()
-	body, err := utils.Client.Invoice.Notify(TestInvoiceID, medium, nil, nil)
+	body, err := testutil.Client.Invoice.Notify(TestInvoiceID, medium, nil, nil)
 	jsonByteArray, _ := json.Marshal(body)
 
 	assert.Equal(t, err, nil)
-	utils.TestResponse(jsonByteArray, []byte(fixture), t)
+	testutil.TestResponse(jsonByteArray, []byte(fixture), t)
 }
 
 func TestCreateRegistrationLink(t *testing.T) {
 	url := fmt.Sprintf("/%s/subscription_registration/auth_links", constants.VERSION_V1)
-	teardown, fixture := utils.StartMockServer(url, "fake_registration_link")
+	teardown, fixture := testutil.StartMockServer(url, "fake_registration_link")
 	defer teardown()
 	params := map[string]interface{}{
 		"customer": map[string]interface{}{
@@ -160,8 +160,8 @@ func TestCreateRegistrationLink(t *testing.T) {
 			"note_key 2": "Tea. Earl Gray. Hot.",
 		},
 	}
-	body, err := utils.Client.Invoice.CreateRegistrationLink(params, nil)
+	body, err := testutil.Client.Invoice.CreateRegistrationLink(params, nil)
 	jsonByteArray, _ := json.Marshal(body)
 	assert.Equal(t, err, nil)
-	utils.TestResponse(jsonByteArray, []byte(fixture), t)
+	testutil.TestResponse(jsonByteArray, []byte(fixture), t)
 }

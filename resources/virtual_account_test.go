@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/razorpay/razorpay-go/constants"
-	"github.com/razorpay/razorpay-go/utils"
+	"github.com/razorpay/razorpay-go/testutil"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -15,27 +15,27 @@ const PayerID = "fake_payer_id"
 
 func TestVirtualAll(t *testing.T) {
 	url := "/" + constants.VERSION_V1 + constants.VIRTUAL_ACCOUNT_URL
-	teardown, fixture := utils.StartMockServer(url, "fake_virtual_collection")
+	teardown, fixture := testutil.StartMockServer(url, "fake_virtual_collection")
 	defer teardown()
-	body, err := utils.Client.VirtualAccount.All(nil, nil)
+	body, err := testutil.Client.VirtualAccount.All(nil, nil)
 	jsonByteArray, _ := json.Marshal(body)
 	assert.Equal(t, err, nil)
-	utils.TestResponse(jsonByteArray, []byte(fixture), t)
+	testutil.TestResponse(jsonByteArray, []byte(fixture), t)
 }
 
 func TestVirtualFetch(t *testing.T) {
 	url := "/" + constants.VERSION_V1 + constants.VIRTUAL_ACCOUNT_URL + "/" + TestVirtualID
-	teardown, fixture := utils.StartMockServer(url, "fake_virtual")
+	teardown, fixture := testutil.StartMockServer(url, "fake_virtual")
 	defer teardown()
-	body, err := utils.Client.VirtualAccount.Fetch(TestVirtualID, nil, nil)
+	body, err := testutil.Client.VirtualAccount.Fetch(TestVirtualID, nil, nil)
 	jsonByteArray, _ := json.Marshal(body)
 	assert.Equal(t, err, nil)
-	utils.TestResponse(jsonByteArray, []byte(fixture), t)
+	testutil.TestResponse(jsonByteArray, []byte(fixture), t)
 }
 
 func TestVirtualCreate(t *testing.T) {
 	url := "/" + constants.VERSION_V1 + constants.VIRTUAL_ACCOUNT_URL
-	teardown, fixture := utils.StartMockServer(url, "fake_virtual")
+	teardown, fixture := testutil.StartMockServer(url, "fake_virtual")
 	defer teardown()
 	line_item := map[string]interface{}{
 		"name":   "name",
@@ -47,25 +47,25 @@ func TestVirtualCreate(t *testing.T) {
 		"decsription": "test",
 		"line_items":  lineItems,
 	}
-	body, err := utils.Client.VirtualAccount.Create(data, nil)
+	body, err := testutil.Client.VirtualAccount.Create(data, nil)
 	jsonByteArray, _ := json.Marshal(body)
 	assert.Equal(t, err, nil)
-	utils.TestResponse(jsonByteArray, []byte(fixture), t)
+	testutil.TestResponse(jsonByteArray, []byte(fixture), t)
 }
 
 func TestVirtualClose(t *testing.T) {
 	url := fmt.Sprintf("/%s%s/%s/close", constants.VERSION_V1, constants.VIRTUAL_ACCOUNT_URL, TestVirtualID)
-	teardown, fixture := utils.StartMockServer(url, "virtual_collection")
+	teardown, fixture := testutil.StartMockServer(url, "virtual_collection")
 	defer teardown()
-	body, err := utils.Client.VirtualAccount.Close(TestVirtualID, nil, nil)
+	body, err := testutil.Client.VirtualAccount.Close(TestVirtualID, nil, nil)
 	jsonByteArray, _ := json.Marshal(body)
 	assert.Equal(t, err, nil)
-	utils.TestResponse(jsonByteArray, []byte(fixture), t)
+	testutil.TestResponse(jsonByteArray, []byte(fixture), t)
 }
 
 func TestVirtualAddReceiver(t *testing.T) {
 	url := fmt.Sprintf("/%s%s/%s/receivers", constants.VERSION_V1, constants.VIRTUAL_ACCOUNT_URL, TestVirtualID)
-	teardown, fixture := utils.StartMockServer(url, "fake_receiver")
+	teardown, fixture := testutil.StartMockServer(url, "fake_receiver")
 	defer teardown()
 	line_item := make(map[string]interface{})
 	line_item["0"] = "vpa"
@@ -76,15 +76,15 @@ func TestVirtualAddReceiver(t *testing.T) {
 			"descriptor": "gauravkumar",
 		},
 	}
-	body, err := utils.Client.VirtualAccount.AddReceiver(TestVirtualID, data, nil)
+	body, err := testutil.Client.VirtualAccount.AddReceiver(TestVirtualID, data, nil)
 	jsonByteArray, _ := json.Marshal(body)
 	assert.Equal(t, err, nil)
-	utils.TestResponse(jsonByteArray, []byte(fixture), t)
+	testutil.TestResponse(jsonByteArray, []byte(fixture), t)
 }
 
 func TestVirtualAllowedPayer(t *testing.T) {
 	url := fmt.Sprintf("/%s%s/%s/allowed_payers", constants.VERSION_V1, constants.VIRTUAL_ACCOUNT_URL, TestVirtualID)
-	teardown, fixture := utils.StartMockServer(url, "fake_allowed_payer")
+	teardown, fixture := testutil.StartMockServer(url, "fake_allowed_payer")
 	defer teardown()
 	data := map[string]interface{}{
 		"type": "bank_account",
@@ -93,18 +93,18 @@ func TestVirtualAllowedPayer(t *testing.T) {
 			"account_number": 914211112235679,
 		},
 	}
-	body, err := utils.Client.VirtualAccount.AllowedPayer(TestVirtualID, data, nil)
+	body, err := testutil.Client.VirtualAccount.AllowedPayer(TestVirtualID, data, nil)
 	jsonByteArray, _ := json.Marshal(body)
 	assert.Equal(t, err, nil)
-	utils.TestResponse(jsonByteArray, []byte(fixture), t)
+	testutil.TestResponse(jsonByteArray, []byte(fixture), t)
 }
 
 func TestVirtualDeleteAllowedPayer(t *testing.T) {
 	url := fmt.Sprintf("/%s%s/%s/allowed_payers/%s", constants.VERSION_V1, constants.VIRTUAL_ACCOUNT_URL, TestVirtualID, PayerID)
-	teardown, fixture := utils.StartMockServer(url, "fake_allowed_payer")
+	teardown, fixture := testutil.StartMockServer(url, "fake_allowed_payer")
 	defer teardown()
-	body, err := utils.Client.VirtualAccount.DeleteAllowedPayer(TestVirtualID, PayerID, nil, nil)
+	body, err := testutil.Client.VirtualAccount.DeleteAllowedPayer(TestVirtualID, PayerID, nil, nil)
 	jsonByteArray, _ := json.Marshal(body)
 	assert.Equal(t, err, nil)
-	utils.TestResponse(jsonByteArray, []byte(fixture), t)
+	testutil.TestResponse(jsonByteArray, []byte(fixture), t)
 }

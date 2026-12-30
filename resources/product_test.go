@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/razorpay/razorpay-go/constants"
-	"github.com/razorpay/razorpay-go/utils"
+	"github.com/razorpay/razorpay-go/testutil"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -14,18 +14,18 @@ const TestProductAccountId = "acc_M28vQMUgbIBo1N"
 
 func TestProductFetch(t *testing.T) {
 	url := "/v2" + constants.ACCOUNT_URL + "/" + TestProductAccountId + constants.PRODUCT_URL + "/" + TestProductId
-	teardown, fixture := utils.StartMockServer(url, "fake_product")
+	teardown, fixture := testutil.StartMockServer(url, "fake_product")
 	defer teardown()
-	body, err := utils.Client.Product.Fetch(TestProductAccountId, TestProductId, nil, nil)
+	body, err := testutil.Client.Product.Fetch(TestProductAccountId, TestProductId, nil, nil)
 	jsonByteArray, _ := json.Marshal(body)
 	assert.Equal(t, err, nil)
-	utils.TestResponse(jsonByteArray, []byte(fixture), t)
+	testutil.TestResponse(jsonByteArray, []byte(fixture), t)
 }
 
 func TestProductCreate(t *testing.T) {
 	url := "/v2" + constants.ACCOUNT_URL + "/" + TestProductAccountId + constants.PRODUCT_URL
 
-	teardown, fixture := utils.StartMockServer(url, "fake_product")
+	teardown, fixture := testutil.StartMockServer(url, "fake_product")
 	defer teardown()
 
 	param := map[string]interface{}{
@@ -34,15 +34,15 @@ func TestProductCreate(t *testing.T) {
 		"ip":           "233.233.233.234",
 	}
 
-	body, err := utils.Client.Product.RequestProductConfiguration("acc_M28vQMUgbIBo1N", param, nil)
+	body, err := testutil.Client.Product.RequestProductConfiguration("acc_M28vQMUgbIBo1N", param, nil)
 	jsonByteArray, _ := json.Marshal(body)
 	assert.Equal(t, err, nil)
-	utils.TestResponse(jsonByteArray, []byte(fixture), t)
+	testutil.TestResponse(jsonByteArray, []byte(fixture), t)
 }
 
 func TestProductEdit(t *testing.T) {
 	url := "/v2" + constants.ACCOUNT_URL + "/" + TestProductAccountId + constants.PRODUCT_URL + "/" + TestProductId
-	teardown, fixture := utils.StartMockServer(url, "fake_product")
+	teardown, fixture := testutil.StartMockServer(url, "fake_product")
 	defer teardown()
 	params := map[string]interface{}{
 		"phone": map[string]interface{}{
@@ -50,8 +50,8 @@ func TestProductEdit(t *testing.T) {
 			"secondary": "9898989898",
 		},
 	}
-	body, err := utils.Client.Product.Edit(TestProductAccountId, TestProductId, params, nil)
+	body, err := testutil.Client.Product.Edit(TestProductAccountId, TestProductId, params, nil)
 	jsonByteArray, _ := json.Marshal(body)
 	assert.Equal(t, err, nil)
-	utils.TestResponse(jsonByteArray, []byte(fixture), t)
+	testutil.TestResponse(jsonByteArray, []byte(fixture), t)
 }

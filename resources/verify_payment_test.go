@@ -322,3 +322,32 @@ func TestVerifySubscriptionSignature_EmptySecretForgery(t *testing.T) {
 	result := utils.VerifySubscriptionSignature(params, forged, "")
 	assert.Equal(t, false, result, "Empty secret must reject a forged subscription signature")
 }
+
+// Signature confusion (#14580): a field value that itself contains the "|"
+// separator must fail closed. Otherwise distinct field tuples could collapse to
+// the same concatenated payload and share one valid signature. Here the forged
+// signature is valid HMAC over the ambiguous payload "a|order_x|pay_y", which an
+// attacker constructs by moving the "|" boundary; the binding guard must reject
+// the delimiter-carrying field before any signature check.
+func TestVerifyPaymentSignature_SeparatorInFieldFailsClosed(t *testing.T) {
+	params := map[string]interface{}{
+		"razorpay_order_id":   "a|order_x",
+		"razorpay_payment_id": "pay_y",
+	}
+	forged := forgeSignature("a|order_x|pay_y", "secret")
+	result := utils.VerifyPaymentSignature(params, forged, "secret")
+	assert.Equal(t, false, result, "A field containing the separator must fail closed")
+}
+
+// Same guard for the multi-field payment-link payload.
+func TestVerifyPaymentLinkSignature_SeparatorInFieldFailsClosed(t *testing.T) {
+	params := map[string]interface{}{
+		"payment_link_id":           "plink_1|evil",
+		"payment_link_reference_id": "ref",
+		"payment_link_status":       "paid",
+		"razorpay_payment_id":       "pay_1",
+	}
+	forged := forgeSignature("plink_1|evil|ref|paid|pay_1", "secret")
+	result := utils.VerifyPaymentLinkSignature(params, forged, "secret")
+	assert.Equal(t, false, result, "A field containing the separator must fail closed")
+}

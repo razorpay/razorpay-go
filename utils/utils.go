@@ -4,91 +4,14 @@ import (
 	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/hex"
-	"encoding/json"
-	"fmt"
-	"net/http"
-	"net/http/httptest"
-	"os"
 	"reflect"
 	"strings"
-	"testing"
-
-	"github.com/stretchr/testify/assert"
-
-	razorpay "github.com/razorpay/razorpay-go"
 )
 
-var (
-	//Mux ...
-	mux *http.ServeMux
-	//Server ...
-	server *httptest.Server
-	//Client ...
-	Client *razorpay.Client
-)
-
-const (
-	//TestAccessKey ...
-	TestAccessKey = "fake_key"
-	//TestAccessSecret ...
-	TestAccessSecret = "fake_secret"
-)
-
-func testSetup() func() {
-	mux = http.NewServeMux()
-	server = httptest.NewServer(mux)
-	Client = razorpay.NewClient(TestAccessKey, TestAccessSecret)
-	Client.Request.BaseURL = server.URL
-
-	return func() {
-		server.Close()
-	}
-}
-
-func getFixture(path string) string {
-	filepath := path + ".json"
-	b, err := os.ReadFile("../testdata/" + filepath)
-	if err != nil {
-		panic(err)
-	}
-	// Remove newlines and extra spaces
-	return strings.Replace(strings.Replace(string(b), "\n", "", -1), " ", "", -1)
-}
-
-func jsonCompare(b1, b2 []byte) (bool, error) {
-	var o1, o2 interface{}
-	err := json.Unmarshal(b1, &o1)
-	if err != nil {
-		return false, err
-	}
-	err = json.Unmarshal(b2, &o2)
-	if err != nil {
-		return false, err
-	}
-	return reflect.DeepEqual(o1, o2), nil
-}
-
-// TestResponse ...
-func TestResponse(jsonBodyByteArray []byte, fixtureByteArray []byte, t *testing.T) {
-	status, err := jsonCompare(fixtureByteArray, jsonBodyByteArray)
-	if err == nil {
-		assert.Equal(t, status, true)
-	} else {
-		panic(err.Error())
-	}
-}
-
-// StartMockServer ...
-func StartMockServer(url string, fixtureName string) (func(), string) {
-	teardown := testSetup()
-	fixture := getFixture(fixtureName)
-	mux.HandleFunc(url, func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		w.WriteHeader(http.StatusOK)
-		fmt.Fprint(w, fixture)
-	})
-	return teardown, fixture
-}
+// signatureFieldSeparator is the delimiter used to join the individual fields
+// of a signable payload. It must match the separator Razorpay uses server-side
+// when it generates the signature.
+const signatureFieldSeparator = "|"
 
 // Validate webhooks
 func VerifyWebhookSignature(requestBody string, webhookSignature string, webhookSecret string) bool {
@@ -107,7 +30,7 @@ func VerifySubscriptionSignature(queryParams map[string]interface{}, webhookSign
 		return false
 	}
 
-	payload := paymentID + "|" + subscriptionID
+	payload := paymentID + signatureFieldSeparator + subscriptionID
 
 	isValid := VerifySignature([]byte(payload), webhookSignature, webhookSecret)
 
@@ -122,7 +45,7 @@ func VerifyPaymentSignature(queryParams map[string]interface{}, webhookSignature
 		return false
 	}
 
-	payload := orderID + "|" + paymentID
+	payload := orderID + signatureFieldSeparator + paymentID
 
 	isValid := VerifySignature([]byte(payload), webhookSignature, webhookSecret)
 
@@ -139,7 +62,7 @@ func VerifyPaymentLinkSignature(queryParams map[string]interface{}, webhookSigna
 		return false
 	}
 
-	payload := paymentLinkID + "|" + referenceID + "|" + status + "|" + paymentID
+	payload := paymentLinkID + signatureFieldSeparator + referenceID + signatureFieldSeparator + status + signatureFieldSeparator + paymentID
 
 	isValid := VerifySignature([]byte(payload), webhookSignature, webhookSecret)
 
@@ -148,10 +71,17 @@ func VerifyPaymentLinkSignature(queryParams map[string]interface{}, webhookSigna
 
 // bindSignatureField extracts a required field from the query params and binds
 // it to its string value. It accepts only values whose underlying kind is
-// string (a plain string, a defined string type, or json.Number), so callers
-// fail closed on anything else — a missing key, an untyped nil, a typed nil
-// pointer, or a non-string type such as an int, bool or struct — rather than
-// signing an ambiguous payload (for example the literal "<nil>").
+// string (a plain string or a defined string type), so callers fail closed on
+// anything else — a missing key, an untyped nil, a typed nil pointer, or a
+// non-string type such as an int, bool or struct — rather than signing an
+// ambiguous payload (for example the literal "<nil>").
+//
+// It also rejects any value that itself contains the field separator. Because
+// the signable payload is built by joining fields with that separator, a value
+// containing it would make the concatenation ambiguous: distinct field tuples
+// could collapse to the same payload and share a valid signature (signature
+// confusion). Legitimate Razorpay identifiers never contain the separator, so
+// failing closed here removes the ambiguity without changing the wire format.
 func bindSignatureField(queryParams map[string]interface{}, key string) (string, bool) {
 	val, ok := queryParams[key]
 	if !ok || val == nil {
@@ -161,7 +91,11 @@ func bindSignatureField(queryParams map[string]interface{}, key string) (string,
 	if rv.Kind() != reflect.String {
 		return "", false
 	}
-	return rv.String(), true
+	s := rv.String()
+	if strings.Contains(s, signatureFieldSeparator) {
+		return "", false
+	}
+	return s, true
 }
 
 func VerifySignature(body []byte, signature string, key string) bool {

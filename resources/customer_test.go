@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/razorpay/razorpay-go/constants"
-	"github.com/razorpay/razorpay-go/utils"
+	"github.com/razorpay/razorpay-go/testutil"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -16,57 +16,57 @@ const TestEligibility = "elig_XXXXXXXXXXXXX1"
 
 func TestCustomerFetch(t *testing.T) {
 	url := "/" + constants.VERSION_V1 + constants.CUSTOMER_URL + "/" + TestCustomerID
-	teardown, fixture := utils.StartMockServer(url, "fake_customer")
+	teardown, fixture := testutil.StartMockServer(url, "fake_customer")
 	defer teardown()
-	body, err := utils.Client.Customer.Fetch(TestCustomerID, nil, nil)
+	body, err := testutil.Client.Customer.Fetch(TestCustomerID, nil, nil)
 	jsonByteArray, _ := json.Marshal(body)
 	assert.Equal(t, err, nil)
-	utils.TestResponse(jsonByteArray, []byte(fixture), t)
+	testutil.TestResponse(jsonByteArray, []byte(fixture), t)
 }
 
 func TestCustomerCreate(t *testing.T) {
 	url := "/" + constants.VERSION_V1 + constants.CUSTOMER_URL
-	teardown, fixture := utils.StartMockServer(url, "fake_customer")
+	teardown, fixture := testutil.StartMockServer(url, "fake_customer")
 	defer teardown()
 	params := map[string]interface{}{
 		"name":  "test",
 		"email": "test@test.com",
 	}
-	body, err := utils.Client.Customer.Create(params, nil)
+	body, err := testutil.Client.Customer.Create(params, nil)
 	jsonByteArray, _ := json.Marshal(body)
 	assert.Equal(t, err, nil)
-	utils.TestResponse(jsonByteArray, []byte(fixture), t)
+	testutil.TestResponse(jsonByteArray, []byte(fixture), t)
 }
 
 func TestCustomerEdit(t *testing.T) {
 	url := "/" + constants.VERSION_V1 + constants.CUSTOMER_URL + "/" + TestCustomerID
-	teardown, fixture := utils.StartMockServer(url, "fake_customer")
+	teardown, fixture := testutil.StartMockServer(url, "fake_customer")
 	defer teardown()
 	params := map[string]interface{}{
 		"email": "test@test.com",
 	}
-	body, err := utils.Client.Customer.Edit(TestCustomerID, params, nil)
+	body, err := testutil.Client.Customer.Edit(TestCustomerID, params, nil)
 	jsonByteArray, _ := json.Marshal(body)
 	assert.Equal(t, err, nil)
-	utils.TestResponse(jsonByteArray, []byte(fixture), t)
+	testutil.TestResponse(jsonByteArray, []byte(fixture), t)
 }
 
 func TestCustomerAll(t *testing.T) {
 	url := "/" + constants.VERSION_V1 + constants.CUSTOMER_URL
-	teardown, fixture := utils.StartMockServer(url, "customers_collection")
+	teardown, fixture := testutil.StartMockServer(url, "customers_collection")
 	defer teardown()
 	data := map[string]interface{}{
 		"count": 1,
 	}
-	body, err := utils.Client.Customer.All(data, nil)
+	body, err := testutil.Client.Customer.All(data, nil)
 	jsonByteArray, _ := json.Marshal(body)
 	assert.Equal(t, err, nil)
-	utils.TestResponse(jsonByteArray, []byte(fixture), t)
+	testutil.TestResponse(jsonByteArray, []byte(fixture), t)
 }
 
 func TestAddBankAccount(t *testing.T) {
 	url := fmt.Sprintf("/%s%s/%s/bank_account", constants.VERSION_V1, constants.CUSTOMER_URL, url.PathEscape(TestCustomerID))
-	teardown, fixture := utils.StartMockServer(url, "bank_account")
+	teardown, fixture := testutil.StartMockServer(url, "bank_account")
 	defer teardown()
 
 	data := map[string]interface{}{
@@ -83,37 +83,37 @@ func TestAddBankAccount(t *testing.T) {
 		"beneficiary_state":    "KA",
 		"beneficiary_country":  "IN",
 	}
-	body, err := utils.Client.Customer.AddBankAccount(TestCustomerID, data, nil)
+	body, err := testutil.Client.Customer.AddBankAccount(TestCustomerID, data, nil)
 	jsonByteArray, _ := json.Marshal(body)
 	assert.Equal(t, err, nil)
-	utils.TestResponse(jsonByteArray, []byte(fixture), t)
+	testutil.TestResponse(jsonByteArray, []byte(fixture), t)
 }
 
 func TestDeleteBankAccount(t *testing.T) {
 	url := fmt.Sprintf("/%s%s/%s/bank_account/%s", constants.VERSION_V1, constants.CUSTOMER_URL, url.PathEscape(TestCustomerID), url.PathEscape("ba_LSZht1Cm7xFTwF"))
-	teardown, fixture := utils.StartMockServer(url, "bank_account")
+	teardown, fixture := testutil.StartMockServer(url, "bank_account")
 	defer teardown()
 
-	body, err := utils.Client.Customer.DeleteBankAccount(TestCustomerID, "ba_LSZht1Cm7xFTwF", nil, nil)
+	body, err := testutil.Client.Customer.DeleteBankAccount(TestCustomerID, "ba_LSZht1Cm7xFTwF", nil, nil)
 	jsonByteArray, _ := json.Marshal(body)
 	assert.Equal(t, err, nil)
-	utils.TestResponse(jsonByteArray, []byte(fixture), t)
+	testutil.TestResponse(jsonByteArray, []byte(fixture), t)
 }
 
 func TestFetchEligibility(t *testing.T) {
 	url := fmt.Sprintf("/%s%s/eligibility/%s", constants.VERSION_V1, constants.CUSTOMER_URL, url.PathEscape(TestEligibility))
-	teardown, fixture := utils.StartMockServer(url, "fake_eligibility")
+	teardown, fixture := testutil.StartMockServer(url, "fake_eligibility")
 	defer teardown()
 
-	body, err := utils.Client.Customer.FetchEligibility(TestEligibility, nil, nil)
+	body, err := testutil.Client.Customer.FetchEligibility(TestEligibility, nil, nil)
 	jsonByteArray, _ := json.Marshal(body)
 	assert.Equal(t, err, nil)
-	utils.TestResponse(jsonByteArray, []byte(fixture), t)
+	testutil.TestResponse(jsonByteArray, []byte(fixture), t)
 }
 
 func TestRequestEligibilityCheck(t *testing.T) {
 	url := fmt.Sprintf("/%s%s/eligibility", constants.VERSION_V1, constants.CUSTOMER_URL)
-	teardown, fixture := utils.StartMockServer(url, "eligibility_check")
+	teardown, fixture := testutil.StartMockServer(url, "eligibility_check")
 	defer teardown()
 
 	data := map[string]interface{}{
@@ -129,8 +129,8 @@ func TestRequestEligibilityCheck(t *testing.T) {
 		},
 	}
 
-	body, err := utils.Client.Customer.RequestEligibilityCheck(data, nil)
+	body, err := testutil.Client.Customer.RequestEligibilityCheck(data, nil)
 	jsonByteArray, _ := json.Marshal(body)
 	assert.Equal(t, err, nil)
-	utils.TestResponse(jsonByteArray, []byte(fixture), t)
+	testutil.TestResponse(jsonByteArray, []byte(fixture), t)
 }
