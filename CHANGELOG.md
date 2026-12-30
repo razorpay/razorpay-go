@@ -7,12 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [1.5.0] - 2026-12-30
 
 ### Security
-- Hardened `Verify*Signature` helpers against signature confusion: any signable field value containing the `|` payload separator is now rejected and verification fails closed, so distinct field tuples can no longer collapse to the same signed payload (Strix #14580)
-- The `utils` package no longer links the Go test framework into consumers' production binaries: `testing`, `testify`, and `net/http/httptest` are removed from its production dependency graph (Strix #14723)
+- Signature verification is stricter: values containing the `|` character are now rejected, closing a theoretical signature-forgery loophole. Avoid `|` in custom reference IDs such as `payment_link_reference_id`
+- The SDK no longer pulls Go's test framework into your production builds
 
 ### Changed
-- **Breaking:** test helpers `utils.Client`, `utils.StartMockServer`, `utils.TestResponse`, `utils.TestAccessKey`, and `utils.TestAccessSecret` moved to the new test-only `testutil` package. If you imported these in your tests, change the import from `github.com/razorpay/razorpay-go/utils` to `github.com/razorpay/razorpay-go/testutil`
-- **Behavior note:** a `payment_link_reference_id` containing the `|` character will now fail payment-link signature verification (fail-closed). Avoid `|` in custom reference IDs
+- **Breaking:** test helpers (`Client`, `StartMockServer`, `TestResponse`) moved from the `utils` package to the new `testutil` package. If your tests use them, update the import to `github.com/razorpay/razorpay-go/testutil`
 
 ## [1.4.2] - 2026-12-17
 
